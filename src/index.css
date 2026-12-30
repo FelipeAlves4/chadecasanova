@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-branco: #fcfbf8;
+  --color-creme: #f3eee3;
+  --color-salvia-100: #e8ede3;
+  --color-salvia-200: #d5decd;
+  --color-salvia-400: #93a68b;
+  --color-salvia-600: #5b6f57;
+  --color-salvia-700: #4b5f49;
+  --color-salvia-800: #3a4b39;
+  --color-tinta: #28352a;
+  --color-tinta-suave: #566253;
+  --color-madeira-200: #e2cdab;
+  --color-madeira-300: #cfb287;
+  --color-madeira-800: #5a3e23;
+  --color-aviso: #9c3726;
+
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-display: 'Rosarivo', Georgia, serif;
+
+  --animate-balanco: balanco 2.8s cubic-bezier(0.37, 0, 0.4, 1) both;
+  --animate-pendurar: pendurar 0.7s cubic-bezier(0.3, 0.9, 0.4, 1) both;
+  --animate-surgir: surgir 0.22s ease-out both;
+
+  /* A etiqueta da capa assenta como se tivesse acabado de ser pendurada. */
+  @keyframes balanco {
+    0% { transform: rotate(-3.2deg); }
+    30% { transform: rotate(2.2deg); }
+    58% { transform: rotate(-1.2deg); }
+    82% { transform: rotate(0.5deg); }
+    100% { transform: rotate(0); }
+  }
+  @keyframes pendurar {
+    from { transform: translateX(1.25rem) rotate(5deg); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes surgir {
+    from { transform: translateY(0.5rem); opacity: 0; }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  body {
+    @apply bg-branco text-tinta font-sans text-base antialiased;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  button:not(:disabled), select, summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-salvia-700);
+    outline-offset: 2px;
+  }
+  /* Recebe foco por código, para leitores de tela; não precisa de contorno. */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+}
+
+@utility campo {
+  @apply min-h-12 w-full rounded-lg border border-salvia-600/60 bg-white px-3.5 py-2.5 text-base text-tinta placeholder:text-tinta-suave/80;
+  &[aria-invalid='true'] {
+    @apply border-aviso;
+  }
+}
+
+/* Seta própria: a do navegador fica colada na borda. */
+@utility campo-lista {
+  @apply campo appearance-none truncate bg-size-[1.25rem] bg-position-[right_0.875rem_center] bg-no-repeat pr-11;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23566253' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* A mesma silhueta da casa, deitada: ponta, furo e corpo. */
+@utility etiqueta {
+  clip-path: polygon(1.25rem 0, 100% 0, 100% 100%, 1.25rem 100%, 0 50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

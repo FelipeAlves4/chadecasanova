@@ -1,0 +1,16 @@
+node_modules
+dist
+dist-e2e
+*.log
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+.firebase
+.vercel
+test-results
+playwright-report
+.DS_Store
+# Chaves de conta de serviço nunca devem entrar no repositório
+*serviceAccount*.json
+*-firebase-adminsdk-*.json

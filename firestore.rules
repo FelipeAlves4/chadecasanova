@@ -1,0 +1,104 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Quem é administrador ----------
+    // Estar autenticado não basta: precisa existir admins/{uid}.
+    // Essa coleção só pode ser alterada pelo console do Firebase.
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // ---------- Validações ----------
+    function isText(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    // Texto sem espaços nas pontas e sem quebras de linha.
+    function isLine(value, min, max) {
+      return isText(value, min, max) && value.matches('^\\S(.*\\S)?$');
+    }
+
+    function isOptionalUrl(value, pattern) {
+      return value == null || (isText(value, 1, 2000) && value.matches(pattern));
+    }
+
+    function isGuestName(value) {
+      return isLine(value, 2, 60);
+    }
+
+    // Disponível: os dois campos nulos. Reservado: nome válido e data.
+    function hasValidReservation(gift) {
+      return (gift.reservedBy == null && gift.reservedAt == null)
+        || (isGuestName(gift.reservedBy) && gift.reservedAt is timestamp);
+    }
+
+    function isValidGift(gift) {
+      return gift.keys().hasOnly(giftFields())
+        && gift.keys().hasAll(giftFields())
+        && isLine(gift.name, 1, 80)
+        && isText(gift.description, 0, 300)
+        && isLine(gift.category, 1, 40)
+        && isOptionalUrl(gift.imageUrl, '^https://\\S+$')
+        && isOptionalUrl(gift.purchaseUrl, '^https?://\\S+$')
+        && gift.order is number
+        && gift.createdAt is timestamp
+        && gift.updatedAt == request.time
+        && hasValidReservation(gift);
+    }
+
+    function giftFields() {
+      return ['name', 'description', 'category', 'imageUrl', 'purchaseUrl',
+              'reservedBy', 'reservedAt', 'createdAt', 'updatedAt', 'order'];
+    }
+
+    // O único gesto permitido a um convidado: pôr o nome em um presente livre.
+    function isGuestReservation() {
+      return resource.data.reservedBy == null
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['reservedBy', 'reservedAt', 'updatedAt'])
+        && isGuestName(request.resource.data.reservedBy)
+        && request.resource.data.reservedAt == request.time
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // ---------- Coleções ----------
+    match /gifts/{giftId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && isValidGift(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.reservedBy == null;
+      allow update: if isGuestReservation()
+        || (isAdmin()
+            && isValidGift(request.resource.data)
+            && request.resource.data.createdAt == resource.data.createdAt);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/event {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['hosts', 'title', 'message', 'date', 'coverImageUrl', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['hosts', 'title', 'message', 'date', 'coverImageUrl', 'updatedAt'])
+        && isLine(request.resource.data.hosts, 1, 80)
+        && isLine(request.resource.data.title, 1, 80)
+        && isText(request.resource.data.message, 0, 600)
+        && (request.resource.data.date == null
+            || (request.resource.data.date is string
+                && request.resource.data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')))
+        && isOptionalUrl(request.resource.data.coverImageUrl, '^https://\\S+$')
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Cada pessoa só consegue conferir o próprio acesso.
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Todo o resto é negado por padrão.
+  }
+}
